@@ -5,6 +5,3 @@ Thumbs.db
 !.env.example
 node_modules/
 .vscode/
-
-# Optional local-only overrides
-supabase/config.local.js
