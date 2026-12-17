@@ -14,7 +14,21 @@ A browser-based hackathon prototype for ENIGMA 2.0 problem statement EN2-48: Bar
 - Deposit bag and one-time QR pass generation
 - Staff QR scanning/manual token lookup and deposit approval
 - Demo points wallet, history and sample reward redemption
-- `supabase/schema.sql` for a future secure multi-device backend
+- Supabase Auth email/password sign-up and sign-in (when configured)
+- Supabase-backed multi-device deposits, wallet history and verified-centre listing (when configured)
+- Staff-only, one-time deposit verification and server-side sample reward redemption RPCs
+- `supabase/schema.sql` database schema, RLS policies and RPC functions
+
+## Supabase setup
+
+1. Create a Supabase project.
+2. Open SQL Editor and run the complete `supabase/schema.sql` file.
+3. In Project Settings → API, copy the Project URL and publishable key (or legacy anon key) into `supabase/config.js`.
+4. In Authentication → URL Configuration, add your local development URL and deployed site URL. Email confirmation settings depend on the chosen test flow.
+5. Create a normal account. To assign staff access, find its UUID under Authentication → Users and run: `update public.profiles set role = 'staff' where id = 'YOUR-AUTH-USER-UUID';`
+6. Add real collection centre records with `verified = true`; cloud mode displays verified centres only.
+
+Do not use a service-role key in the frontend. RLS policies and server-side RPC functions enforce deposit approval and wallet updates.
 
 ## Run locally
 
@@ -44,7 +58,8 @@ Do not open `index.html` using `file://`. Use Live Server (`http://127.0.0.1:550
 ## Important demo limitations
 
 - **Local-only workflow:** profile, deposits, wallet and points are stored in this browser's `localStorage`. The consumer and staff views must run in the same browser/device for this demo. Different devices do not share localStorage.
-- **Supabase is not connected yet:** `supabase/schema.sql` provides a starter database, RLS policies and a staff-only verification RPC. Create your own Supabase project, run and review the SQL, then integrate its project URL and anon/publishable key in a future configuration. Never put a service-role key in browser code.
+- **Supabase setup is required:** create a Supabase project, run `supabase/schema.sql` in the SQL Editor, then add the Project URL and publishable key to `supabase/config.js`. The frontend uses only the publishable/anon key; never put a service-role/secret key in browser code. Until setup is complete, the app remains in local demo mode.
+- **Staff permissions are manual:** create an account, then assign `profiles.role = 'staff'` from the Supabase SQL Editor using that user's Auth UUID. Never let a public sign-up form assign staff roles.
 - **Collection points are fake sample pins:** they are illustrative Jaipur-area coordinates only, not real verified recycling centres. Do not navigate to them or tell users they accept material.
 - **Product catalogue entries are synthetic demo products:** their barcode numbers and packaging profiles are only for testing the prototype, not real FMCG SKUs.
 - **Carbon factors and CO₂e values are illustrative demonstration assumptions:** not an LCA result, verified emissions reduction, or environmental claim. Replace them with sourced life-cycle factors before public use.
@@ -59,7 +74,7 @@ Do not open `index.html` using `file://`. Use Live Server (`http://127.0.0.1:550
 - Open Food Facts API v3 for supplementary product records
 - Leaflet + OpenStreetMap for the demo map
 - QRCode.js for deposit QR rendering
-- Supabase/PostgreSQL schema scaffold for a future authenticated multi-device version
+- Supabase Auth + PostgreSQL + RLS + RPC for authenticated multi-device data
 - GitHub and Netlify for source control and hosting
 
 ## Before public deployment
@@ -82,6 +97,7 @@ EcoLoop/
 │   ├── products.json
 │   └── centres.json
 ├── supabase/
+│   ├── config.js
 │   └── schema.sql
 ├── .gitignore
 └── README.md
