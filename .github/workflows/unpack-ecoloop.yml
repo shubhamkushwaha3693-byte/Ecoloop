@@ -1,10 +1,10 @@
-name: Unpack EcoLoop project source
+name: Install EcoLoop source
 
 on:
-  workflow_dispatch:
   push:
     paths:
-      - "ecoloop-source.tar.gz"
+      - "ecoloop-source-trigger.tar.gz"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -20,13 +20,20 @@ jobs:
 
       - name: Extract EcoLoop source files
         run: |
-          tar -xzf ecoloop-source.tar.gz -C .
-          rm ecoloop-source.tar.gz
+          mkdir -p _ecoloop_extract
+          tar -xzf ecoloop-source.tar.gz -C _ecoloop_extract
+          if [ -d "_ecoloop_extract/EcoLoop" ]; then
+            cp -a _ecoloop_extract/EcoLoop/. .
+          else
+            cp -a _ecoloop_extract/. .
+          fi
+          rm -rf _ecoloop_extract
+          rm -f ecoloop-source.tar.gz ecoloop-source-trigger.tar.gz
 
-      - name: Commit project source
+      - name: Commit EcoLoop application
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Add complete EcoLoop MVP source"
+          git commit -m "Install EcoLoop MVP application"
           git push

@@ -1,135 +1,46 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#102b24" />
-  <meta name="description" content="EcoLoop helps consumers understand packaging, find recycling collection points, and earn points for verified deposits." />
-  <title>EcoLoop — Scan. Recycle. Earn.</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <meta name="theme-color" content="#123b2a" />
+  <meta name="description" content="SolarSmart estimates rooftop solar system size, cost, savings and environmental impact in India." />
+  <title>SolarSmart | Rooftop Solar Calculator</title>
+
+  <!-- Tailwind CSS CDN: we will use utility classes in later phases. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Custom project styles -->
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#dashboard" aria-label="EcoLoop home">
-        <span class="brand-mark">↻</span>
-        <span class="brand-copy"><strong>EcoLoop</strong><small>Scan. Recycle. Earn.</small></span>
-      </a>
+  <header class="site-header">
+    <div class="container">
+      <p class="eyebrow">ENIGMA 2.0 · RIET JAIPUR · EN2-26</p>
+      <h1>SolarSmart</h1>
+      <p class="tagline">Understand your rooftop's solar potential.</p>
+    </div>
+  </header>
 
-      <div class="sidebar-label">WORKSPACE</div>
-      <nav class="side-nav" aria-label="Main navigation">
-        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span> Overview</button>
-        <button class="nav-item" data-page="scan"><span class="nav-icon">▦</span> Scan product <span class="nav-tag">NEW</span></button>
-        <button class="nav-item" data-page="centres"><span class="nav-icon">⌖</span> Collection centres</button>
-        <button class="nav-item" data-page="wallet"><span class="nav-icon">◇</span> Rewards wallet</button>
-        <button class="nav-item" data-page="staff"><span class="nav-icon">▣</span> Centre staff</button>
-      </nav>
+  <main class="container main-content">
+    <section class="welcome-card" aria-labelledby="welcome-title">
+      <p class="eyebrow">ROOFTOP SOLAR POTENTIAL & ROI CALCULATOR</p>
+      <h2 id="welcome-title">Your solar savings journey starts here.</h2>
+      <p>
+        A simple India-focused calculator to estimate solar capacity,
+        installation cost, subsidy, electricity savings and CO₂ impact.
+      </p>
+      <p class="setup-note">Project setup is ready. The calculator form will be added in Phase 2.</p>
+    </section>
+  </main>
 
-      <div class="sidebar-bottom">
-        <div class="mode-card">
-          <span class="mode-dot"></span>
-          <div><strong>Demo environment</strong><small>Local browser storage</small></div>
-        </div>
-        <div class="sidebar-foot"><span class="mini-leaf">✳</span> Built for a circular future</div>
-      </div>
-    </aside>
+  <footer class="site-footer">
+    <div class="container">
+      <p>SolarSmart · Estimates are illustrative, not an installation quote.</p>
+    </div>
+  </footer>
 
-    <main class="main-area">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle navigation">☰</button>
-          <div><div class="breadcrumb">Workspace <span>/</span> <strong id="pageCrumb">Overview</strong></div><div class="topbar-title" id="topbarTitle">Good for the planet. Good for you.</div></div>
-        </div>
-        <div class="topbar-right">
-          <span class="demo-pill"><i></i> DEMO MODE</span>
-          <button class="profile-chip" id="profileBtn"><span class="avatar">U</span><span><strong id="profileName">Eco User</strong><small>Consumer account</small></span><span class="chevron">⌄</span></button>
-        </div>
-      </header>
-
-      <div class="content-wrap">
-        <!-- DASHBOARD -->
-        <section class="page-section active" id="page-dashboard">
-          <div class="hero-card">
-            <div class="hero-copy">
-              <div class="eyebrow light"><span class="eyebrow-dot"></span> YOUR EVERYDAY IMPACT, REIMAGINED</div>
-              <h1>Small actions.<br /><em>Lasting impact.</em></h1>
-              <p>Scan everyday packaging, understand what happens next, and turn verified recycling into rewards.</p>
-              <div class="hero-actions"><button class="btn btn-lime" data-go="scan">Scan a product <span>↗</span></button><button class="btn btn-glass" data-go="centres">Find a collection point</button></div>
-            </div>
-            <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-leaf leaf-a">✳</div><div class="hero-leaf leaf-b">❋</div><div class="hero-can"><span>eco<br />loop</span><b>↻</b></div><div class="hero-spark spark-a">✦</div><div class="hero-spark spark-b">✧</div></div>
-            <div class="hero-caption">MAKE YOUR NEXT DISPOSAL A BETTER DECISION</div>
-          </div>
-
-          <div class="section-heading"><div><div class="eyebrow">YOUR DASHBOARD</div><h2>Your impact at a glance</h2></div><span class="muted small-text">Demo account · This device only</span></div>
-          <div class="stats-grid">
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon green">◇</span><span class="stat-change">POINTS</span></div><div class="stat-value" id="statPoints">0</div><div class="stat-label">Available reward points</div><div class="stat-foot">Earn points after staff verification</div></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon mint">♻</span><span class="stat-change">VERIFIED</span></div><div class="stat-value" id="statDeposits">0</div><div class="stat-label">Verified deposits</div><div class="stat-foot">Approved by a collection centre</div></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">⚖</span><span class="stat-change">TOTAL</span></div><div class="stat-value"><span id="statWeight">0.00</span><small> kg</small></div><div class="stat-label">Material deposited</div><div class="stat-foot">Based on staff-entered weight</div></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">⌁</span><span class="stat-change">ESTIMATE</span></div><div class="stat-value"><span id="statCarbon">0.00</span><small> kg</small></div><div class="stat-label">Illustrative CO₂e estimate</div><div class="stat-foot">Illustrative demo estimate</div></article>
-          </div>
-
-          <div class="dashboard-grid">
-            <article class="panel impact-panel"><div class="panel-heading"><div><div class="eyebrow">YOUR NEXT STEP</div><h3>Make recycling count</h3></div><span class="panel-icon">↗</span></div><div class="next-step-row"><div class="step-number">01</div><div><strong>Identify the packaging</strong><p>Scan a product to see the material and what to do with it.</p></div><button class="round-arrow" data-go="scan">↗</button></div><div class="next-step-row"><div class="step-number">02</div><div><strong>Find the right drop-off</strong><p>Check which collection points accept that material.</p></div><button class="round-arrow" data-go="centres">↗</button></div><div class="next-step-row"><div class="step-number">03</div><div><strong>Get your deposit verified</strong><p>Staff confirms accepted material before points are credited.</p></div><button class="round-arrow" data-go="staff">↗</button></div></article>
-            <article class="panel activity-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT ACTIVITY</div><h3>Wallet activity</h3></div><button class="text-btn" data-go="wallet">View all →</button></div><div id="recentActivity" class="activity-list"><div class="empty-state compact"><span>↻</span><strong>No activity yet</strong><p>Your verified deposits will appear here.</p></div></div></article>
-          </div>
-          <div class="notice-banner"><span class="notice-icon">ⓘ</span><div><strong>Prototype transparency</strong><p>Collection points and product examples in this demo are illustrative. Confirm real-world material acceptance and locations before visiting or making disposal decisions.</p></div></div>
-        </section>
-
-        <!-- SCAN -->
-        <section class="page-section" id="page-scan">
-          <div class="page-intro"><div><div class="eyebrow">PRODUCT IDENTIFICATION</div><h1>Scan it. <em>Know it.</em></h1><p>Read the barcode to look up available product and packaging information.</p></div><span class="section-counter">01 <i>/ 04</i></span></div>
-          <div class="scan-layout">
-            <article class="panel scanner-panel"><div class="panel-heading"><div><div class="eyebrow">LIVE BARCODE SCANNER</div><h3>Point your camera at the barcode</h3></div><span class="live-indicator"><i></i> READY</span></div>
-              <div class="camera-frame" id="cameraFrame"><video id="scanVideo" muted playsinline></video><div class="camera-placeholder" id="cameraPlaceholder"><div class="scan-frame-art"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><div class="scan-line"></div><span class="barcode-art">▥ ▥ ▥ ▥ ▥ ▥</span></div><strong>Camera preview appears here</strong><small>Allow camera access when your browser asks</small></div><div class="camera-overlay-label">ALIGN BARCODE INSIDE THE FRAME</div></div>
-              <div class="camera-actions"><button class="btn btn-primary" id="startScanBtn">◎ Start camera</button><button class="btn btn-outline" id="stopScanBtn" disabled>Stop camera</button></div><div class="inline-status" id="scanStatus" role="status">Camera is off. You can also enter a barcode manually.</div>
-              <div class="or-divider"><span></span> OR ENTER MANUALLY <span></span></div>
-              <form id="barcodeForm" class="manual-form"><label for="barcodeInput">Barcode number</label><div class="input-row"><input id="barcodeInput" inputmode="numeric" autocomplete="off" placeholder="Enter 8–14 digit barcode" maxlength="14" /><button class="btn btn-dark" type="submit">Search product →</button></div></form>
-              <div class="demo-products"><div class="demo-products-heading"><strong>Try a demo product</strong><small>Illustrative sample data</small></div><div id="demoProductButtons" class="demo-chip-list"></div></div>
-            </article>
-            <aside class="panel scan-side-panel"><div class="eyebrow">HOW IT WORKS</div><h3>From barcode to better choices</h3><div class="scan-explain"><span class="explain-icon">▦</span><div><strong>1. Decode</strong><p>ZXing reads the barcode number from your camera or manual entry.</p></div></div><div class="scan-explain"><span class="explain-icon">⌕</span><div><strong>2. Look up</strong><p>We check the local sample catalogue, then try Open Food Facts.</p></div></div><div class="scan-explain"><span class="explain-icon">♻</span><div><strong>3. Understand</strong><p>Available packaging data is shown with its source and confidence.</p></div></div><div class="mini-warning"><strong>Not every barcode has complete data.</strong><p>Unknown material or carbon values will stay unknown instead of being guessed.</p></div></aside>
-          </div>
-          <div id="productResult" class="product-result hidden"></div>
-        </section>
-
-        <!-- CENTRES -->
-        <section class="page-section" id="page-centres">
-          <div class="page-intro"><div><div class="eyebrow">DROP-OFF DISCOVERY</div><h1>Give packaging a <em>next life.</em></h1><p>Find a collection point by material type. Demo locations are clearly marked as unverified.</p></div><span class="section-counter">02 <i>/ 04</i></span></div>
-          <div class="notice-banner warning-banner"><span class="notice-icon">!</span><div><strong>Demo locations only</strong><p>These map pins are sample coordinates for testing the interface, not verified recycling facilities. Do not travel to them based on this prototype.</p></div></div>
-          <div class="centre-toolbar"><div class="filter-pills" id="materialFilters"><button class="filter-pill active" data-material="all">All materials</button><button class="filter-pill" data-material="PET">PET</button><button class="filter-pill" data-material="HDPE">HDPE</button><button class="filter-pill" data-material="Paper">Paper</button><button class="filter-pill" data-material="Aluminium">Aluminium</button><button class="filter-pill" data-material="Glass">Glass</button></div><button class="btn btn-outline location-btn" id="useLocationBtn">◎ Use my location</button></div>
-          <div class="centre-layout"><div class="map-wrap panel"><div id="centreMap" aria-label="Map of illustrative demo collection points"></div><div class="map-legend"><span><i class="legend-dot"></i> Sample centre</span><small>OpenStreetMap</small></div></div><div class="centre-list-panel"><div class="centre-list-heading"><div><h3>Collection points</h3><p id="centreCount">0 sample locations</p></div><span class="sort-label">DEMO DATA</span></div><div id="centreList" class="centre-list"></div></div></div>
-        </section>
-
-        <!-- WALLET -->
-        <section class="page-section" id="page-wallet">
-          <div class="page-intro"><div><div class="eyebrow">YOUR REWARD SPACE</div><h1>Good habits. <em>Good rewards.</em></h1><p>Points are credited only after a collection-centre deposit is approved.</p></div><span class="section-counter">03 <i>/ 04</i></span></div>
-          <div class="wallet-hero"><div><div class="eyebrow light">AVAILABLE BALANCE</div><div class="wallet-balance"><span id="walletBalance">0</span><small>PTS</small></div><p>Demo points · No cash value</p></div><div class="wallet-art">✳<span>↻</span></div></div>
-          <div class="wallet-grid"><article class="panel"><div class="panel-heading"><div><div class="eyebrow">TRANSACTION LOG</div><h3>Points history</h3></div><span class="panel-icon">↕</span></div><div id="walletTransactions" class="transaction-list"><div class="empty-state compact"><span>◇</span><strong>No transactions yet</strong><p>Verified deposits and redemptions will show here.</p></div></div></article><article class="panel rewards-panel"><div class="panel-heading"><div><div class="eyebrow">DEMO REWARDS</div><h3>Redeem points</h3></div><span class="sample-label">SAMPLE</span></div><div id="rewardsList" class="rewards-list"></div><div class="mini-warning"><strong>Sample coupons only</strong><p>These are demonstration rewards. No real brand or merchant is associated with EcoLoop.</p></div></article></div>
-        </section>
-
-        <!-- STAFF -->
-        <section class="page-section" id="page-staff">
-          <div class="page-intro"><div><div class="eyebrow">COLLECTION PARTNER WORKSPACE</div><h1>Verify the deposit. <em>Credit the action.</em></h1><p>Staff checks the one-time deposit pass, records accepted material and confirms the actual weight.</p></div><span class="section-counter">04 <i>/ 04</i></span></div>
-          <div class="notice-banner"><span class="notice-icon">ⓘ</span><div><strong>Local demo limitation</strong><p>Consumer and staff roles currently share this browser's local storage. Separate devices need the Supabase backend configured before real cross-device verification.</p></div></div>
-          <div class="staff-layout"><article class="panel staff-scan-panel"><div class="panel-heading"><div><div class="eyebrow">DEPOSIT VERIFICATION</div><h3>Scan a user's deposit QR</h3></div><span class="live-indicator"><i></i> STAFF VIEW</span></div><div class="staff-camera"><video id="staffVideo" muted playsinline></video><div id="staffCameraPlaceholder" class="staff-camera-placeholder"><span>▣</span><strong>QR camera preview</strong><small>Start scanner or enter the deposit token manually</small></div></div><div class="camera-actions"><button class="btn btn-primary" id="startStaffScanBtn">◎ Start QR scanner</button><button class="btn btn-outline" id="stopStaffScanBtn" disabled>Stop</button></div><div class="or-divider"><span></span> OR ENTER TOKEN <span></span></div><form id="tokenForm" class="manual-form"><label for="tokenInput">Deposit token or QR content</label><div class="input-row"><input id="tokenInput" placeholder="ECOLOOP-DEPOSIT:..." autocomplete="off" /><button class="btn btn-dark" type="submit">Find deposit →</button></div></form><div id="staffStatus" class="inline-status" role="status">No deposit selected.</div></article><aside class="panel staff-guide"><div class="eyebrow">STAFF CHECKLIST</div><h3>Before approving</h3><div class="staff-check"><b>01</b><div><strong>Check the token</strong><p>Confirm it belongs to a pending deposit and has not been used.</p></div></div><div class="staff-check"><b>02</b><div><strong>Inspect the material</strong><p>Accept only material that the centre can actually process.</p></div></div><div class="staff-check"><b>03</b><div><strong>Record actual weight</strong><p>Use the measured accepted weight, not the user's estimate.</p></div></div><div class="staff-check"><b>04</b><div><strong>Approve once</strong><p>Points are calculated once and the deposit is locked.</p></div></div></aside></div>
-          <div id="depositReview" class="panel deposit-review hidden"><div class="panel-heading"><div><div class="eyebrow">PENDING DEPOSIT</div><h3>Review submission</h3></div><span class="pending-pill">PENDING</span></div><div id="depositReviewDetails"></div><form id="approveDepositForm" class="approve-form"><div class="form-field"><label for="acceptedMaterial">Accepted material</label><select id="acceptedMaterial" required><option value="PET">PET plastic</option><option value="HDPE">HDPE plastic</option><option value="Paper">Paper / cardboard</option><option value="Aluminium">Aluminium</option><option value="Glass">Glass</option><option value="Multilayer">Multilayer packaging</option></select></div><div class="form-field"><label for="acceptedWeight">Actual accepted weight (kg)</label><input id="acceptedWeight" type="number" min="0.01" max="100" step="0.01" placeholder="e.g. 0.45" required /></div><button class="btn btn-primary" type="submit">Approve deposit & credit points</button></form><div class="inline-status" id="approvalStatus"></div></div>
-          <div class="panel staff-history"><div class="panel-heading"><div><div class="eyebrow">DEPOSIT RECORDS</div><h3>Recent submissions</h3></div><span class="sample-label">THIS BROWSER</span></div><div id="staffDepositList" class="deposit-table-wrap"></div></div>
-        </section>
-
-        <footer class="app-footer"><span>© 2026 EcoLoop · Prototype for ENIGMA 2.0</span><span>Packaging data may be incomplete · Carbon values are estimates</span></footer>
-      </div>
-    </main>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="modal-backdrop hidden" id="profileModal"><div class="modal-card"><div class="modal-heading"><div><div class="eyebrow">YOUR PROFILE</div><h3>Personalise your demo</h3></div><button class="icon-btn" id="closeProfileModal" aria-label="Close">×</button></div><form id="profileForm"><label for="userNameInput">Display name</label><input id="userNameInput" maxlength="32" placeholder="Your name"/><button class="btn btn-primary full-btn" type="submit">Save profile</button></form><div class="modal-note">Demo profile is stored only in this browser. No real account is created.</div></div></div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="https://unpkg.com/@zxing/browser@0.2.1"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="app.js"></script>
+  <!-- Keep our JavaScript just before the closing body tag. -->
+  <script src="script.js"></script>
 </body>
 </html>
