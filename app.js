@@ -141,9 +141,12 @@ function materialLabel(material) {
 }
 
 function calculateDemoCarbon(product) {
-  if (!product || !Number.isFinite(Number(product.weightGrams)) || !Number.isFinite(Number(product.carbonFactor))) return null;
+  if (!product || product.weightGrams === null || product.weightGrams === undefined || product.carbonFactor === null || product.carbonFactor === undefined) return null;
+  const weight = Number(product.weightGrams);
+  const factor = Number(product.carbonFactor);
+  if (!Number.isFinite(weight) || !Number.isFinite(factor)) return null;
   // The factor is intentionally illustrative sample data, not a sourced LCA factor.
-  return (Number(product.weightGrams) / 1000) * Number(product.carbonFactor);
+  return (weight / 1000) * factor;
 }
 
 function scoreGuidance(product) {
@@ -170,7 +173,41 @@ async function lookupProduct(barcode) {
     return;
   }
 
-  setStatus($('#scanStatus'), 'Product not in the local sample catalogue. Checking Open Food Facts…');
+  if (cloudMode()) {
+    try {
+      const { data, error } = await supabaseClient.from('products')
+        .select('barcode,product_name,brand,packaging_description,material,packaging_weight_g,data_source,confidence_label')
+        .eq('barcode', cleanCode)
+        .maybeSingle();
+      if (error) throw error;
+      if (data) {
+        currentProduct = {
+          barcode: data.barcode,
+          name: data.product_name,
+          brand: data.brand || 'Brand not listed',
+          category: 'EcoLoop product catalogue',
+          packaging: data.packaging_description || 'Packaging description not provided',
+          material: data.material || 'Unknown',
+          recyclabilityScore: null,
+          recyclabilityLabel: 'Not rated — packaging data needs verification',
+          weightGrams: data.packaging_weight_g == null ? null : Number(data.packaging_weight_g),
+          carbonFactor: null,
+          dataConfidence: data.confidence_label || 'Unverified catalogue record',
+          notes: 'This is a catalogue record. Confirm the physical packaging and local collection instructions. No carbon estimate is shown because a reviewed life-cycle factor is not stored with this record.',
+          source: data.data_source === 'manual' ? 'EcoLoop Supabase product catalogue' : (data.data_source || 'EcoLoop Supabase product catalogue'),
+          isDemo: false,
+          isCloudRecord: true
+        };
+        renderProductResult(currentProduct);
+        setStatus($('#scanStatus'), 'Product loaded from the EcoLoop Supabase catalogue. Review its confidence label.', 'success');
+        return;
+      }
+    } catch (error) {
+      console.warn('Supabase product lookup failed; trying Open Food Facts.', error);
+    }
+  }
+
+  setStatus($('#scanStatus'), 'Product not in the local or cloud catalogue. Checking Open Food Facts…');
   $('#productResult').classList.add('hidden');
   try {
     const fields = 'code,product_name,brands,quantity,packaging,packaging_tags,packaging_text,image_url';
@@ -243,7 +280,7 @@ function renderProductResult(product) {
     ? `<div class="score-badge" style="background:#f1f3f1;color:#687a70"><strong>—</strong><small>NOT RATED</small></div>`
     : `<div class="score-badge"><strong>${esc(scoring.score)}</strong><small>ECO INDICATOR</small></div>`;
   const carbonText = carbon === null ? 'Not available' : `${carbon.toFixed(4)} kg CO₂e*`;
-  const dataTag = product.isDemo ? 'ILLUSTRATIVE SAMPLE' : 'EXTERNAL PRODUCT RECORD';
+  const dataTag = product.isDemo ? 'ILLUSTRATIVE SAMPLE' : product.isCloudRecord ? 'SUPABASE CATALOGUE' : 'EXTERNAL PRODUCT RECORD';
   $('#productResult').innerHTML = `
     <article class="panel">
       <div class="panel-heading"><div><div class="eyebrow">PRODUCT REPORT · ${esc(dataTag)}</div><div class="product-summary"><div class="product-thumb">${product.image ? `<img src="${esc(product.image)}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:12px">` : '♻'}</div><div><h3>${esc(product.name)}</h3><p>${esc(product.brand)} · Barcode ${esc(product.barcode)}</p></div></div></div>${scoreMarkup}</div>
