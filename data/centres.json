@@ -1,0 +1,42 @@
+[
+  {
+    "id": "demo-centre-01",
+    "name": "EcoLoop Sample Point · Central Jaipur",
+    "address": "Illustrative map location only — not a verified facility",
+    "lat": 26.9124,
+    "lng": 75.7873,
+    "accepts": ["PET", "HDPE", "Paper", "Aluminium"],
+    "hours": "Sample schedule · Not verified",
+    "verified": false
+  },
+  {
+    "id": "demo-centre-02",
+    "name": "EcoLoop Sample Point · North Jaipur",
+    "address": "Illustrative map location only — not a verified facility",
+    "lat": 26.9561,
+    "lng": 75.7996,
+    "accepts": ["PET", "Glass", "Paper"],
+    "hours": "Sample schedule · Not verified",
+    "verified": false
+  },
+  {
+    "id": "demo-centre-03",
+    "name": "EcoLoop Sample Point · South Jaipur",
+    "address": "Illustrative map location only — not a verified facility",
+    "lat": 26.8688,
+    "lng": 75.8062,
+    "accepts": ["HDPE", "Aluminium", "Glass"],
+    "hours": "Sample schedule · Not verified",
+    "verified": false
+  },
+  {
+    "id": "demo-centre-04",
+    "name": "EcoLoop Sample Point · West Jaipur",
+    "address": "Illustrative map location only — not a verified facility",
+    "lat": 26.9188,
+    "lng": 75.7350,
+    "accepts": ["PET", "Paper", "Multilayer"],
+    "hours": "Sample schedule · Not verified",
+    "verified": false
+  }
+]

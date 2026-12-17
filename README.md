@@ -1,50 +1,88 @@
-# SolarSmart
+# EcoLoop — Scan. Recycle. Earn.
 
-**Rooftop Solar Potential & ROI Calculator — India**
+A browser-based hackathon prototype for ENIGMA 2.0 problem statement EN2-48: Barcode-Scan Packaging Sustainability & Recyclability Scorer.
 
-Hackathon: ENIGMA 2.0, RIET Jaipur  
-Problem statement: EN2-26 — LiDAR & Satellite Rooftop Solar Potential & ROI Calculator
+## What is included
 
-## Project goal
-
-Build a beginner-friendly, frontend-only web application that estimates:
-
-- Recommended rooftop solar system size
-- Estimated installation cost and applicable subsidies
-- Approximate payback period and long-term savings
-- Estimated CO₂ savings
-
-The first prototype uses user-entered rooftop details and editable assumptions. It does **not** claim to perform actual LiDAR processing or authoritative satellite rooftop measurement.
-
-## Technology
-
-- HTML
-- CSS
-- JavaScript
-- Tailwind CSS CDN
-- Chart.js
+- Consumer dashboard and staff verification workspace
+- Product barcode scanning using `@zxing/browser`
+- Manual barcode entry and six illustrative local demo products
+- Open Food Facts product lookup fallback
+- Packaging material guidance and transparent data-confidence labels
+- Illustrative packaging carbon estimate for local sample products only
+- Leaflet map with clearly labelled sample collection-point coordinates
+- Deposit bag and one-time QR pass generation
+- Staff QR scanning/manual token lookup and deposit approval
+- Demo points wallet, history and sample reward redemption
+- `supabase/schema.sql` for a future secure multi-device backend
 
 ## Run locally
 
-1. Clone this repository.
-2. Open the folder in Visual Studio Code.
-3. Open `index.html` with the Live Server extension.
+1. Extract the project folder.
+2. Open the `EcoLoop` folder in Visual Studio Code.
+3. Install/open the VS Code **Live Server** extension.
+4. Right-click `index.html` and choose **Open with Live Server**.
+5. Allow camera access when the browser asks.
 
-No backend, database, paid API or API key is required for the core calculator.
+Do not open `index.html` using `file://`. Use Live Server (`http://127.0.0.1:5500`) or HTTPS hosting. Camera access requires a secure context and user permission.
 
-## Important accuracy note
+## Demo flow
 
-This tool provides estimates for learning and demonstration. Actual system sizing, generation, subsidies, tariffs, net-metering rules and installation prices must be confirmed with the relevant DISCOM, current government guidelines and an authorised solar vendor. Any unverified programme benefit will be labelled as an assumption.
+1. Open **Scan product**.
+2. Click one of the six **Try a demo product** chips, or scan/enter its barcode:
+   - `8900000000012` — Demo PET Water Bottle
+   - `8900000000029` — Demo HDPE Cleaning Bottle
+   - `8900000000036` — Demo Paper Carton
+   - `8900000000043` — Demo Aluminium Can
+   - `8900000000050` — Demo Snack Pouch (multilayer)
+   - `8900000000067` — Demo Glass Jar
+3. Click **Add to deposit bag**, then **Create one-time deposit pass**.
+4. Open **Centre staff** in the same browser. Scan the QR using the camera or copy/paste its token.
+5. Choose the accepted material, enter an actual demo weight, and approve.
+6. Open **Rewards wallet** to see the demo points transaction.
 
-## Development phases
+## Important demo limitations
 
-1. Project setup
-2. HTML input form
-3. JavaScript calculation engine
-4. Result cards
-5. Chart.js graphs
-6. Sliders, toggles and editable assumptions
-7. Hindi/English and mobile polish
-8. GitHub and Netlify deployment
-9. Hackathon pitch and demo flow
-10. Judge questions and answers
+- **Local-only workflow:** profile, deposits, wallet and points are stored in this browser's `localStorage`. The consumer and staff views must run in the same browser/device for this demo. Different devices do not share localStorage.
+- **Supabase is not connected yet:** `supabase/schema.sql` provides a starter database, RLS policies and a staff-only verification RPC. Create your own Supabase project, run and review the SQL, then integrate its project URL and anon/publishable key in a future configuration. Never put a service-role key in browser code.
+- **Collection points are fake sample pins:** they are illustrative Jaipur-area coordinates only, not real verified recycling centres. Do not navigate to them or tell users they accept material.
+- **Product catalogue entries are synthetic demo products:** their barcode numbers and packaging profiles are only for testing the prototype, not real FMCG SKUs.
+- **Carbon factors and CO₂e values are illustrative demonstration assumptions:** not an LCA result, verified emissions reduction, or environmental claim. Replace them with sourced life-cycle factors before public use.
+- **Recyclability indicators are educational heuristics:** acceptance depends on local collection and processing capacity. The score is not a certification.
+- **Rewards are sample points/coupons:** they have no cash value and no real brand or collection-centre partner is represented.
+- External CDN libraries, Open Food Facts and OpenStreetMap tiles require internet access. Third-party services have their own availability, rate limits and usage policies.
+
+## Technology
+
+- HTML, CSS, Vanilla JavaScript
+- ZXing Browser for barcode/QR decoding
+- Open Food Facts API v3 for supplementary product records
+- Leaflet + OpenStreetMap for the demo map
+- QRCode.js for deposit QR rendering
+- Supabase/PostgreSQL schema scaffold for a future authenticated multi-device version
+- GitHub and Netlify for source control and hosting
+
+## Before public deployment
+
+- Replace all demo centres with verified facilities and documented material acceptance.
+- Replace synthetic demo products with real, checked SKU/packaging records.
+- Source carbon factors from defensible life-cycle assessment references and disclose boundaries.
+- Connect Supabase, enable/review RLS, assign staff roles securely, and use a server-side verification function.
+- Test QR replay, invalid weights, duplicate approvals, permissions, API failures and mobile camera behaviour.
+- Review Open Food Facts attribution/API rules and OpenStreetMap tile usage policy.
+
+## Repository structure
+
+```text
+EcoLoop/
+├── index.html
+├── style.css
+├── app.js
+├── data/
+│   ├── products.json
+│   └── centres.json
+├── supabase/
+│   └── schema.sql
+├── .gitignore
+└── README.md
+```
