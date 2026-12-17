@@ -29,6 +29,14 @@ let activeMaterialFilter = 'all';
 let pendingReviewToken = null;
 let toastTimer = null;
 
+let supabaseClient = null;
+let supabaseSession = null;
+let remoteProfile = null;
+let remoteDepositsCache = [];
+let remoteTransactionsCache = [];
+let remoteWallet = { points: 0, totalWeight: 0, carbonEstimate: null, verifiedDeposits: 0 };
+let authMode = 'signin';
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const readStore = (key, fallback) => {
@@ -37,11 +45,11 @@ const readStore = (key, fallback) => {
 };
 const writeStore = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-const profile = () => readStore(STORAGE.profile, { name: 'Eco User' });
-const deposits = () => readStore(STORAGE.deposits, []);
+const profile = () => supabaseClient ? { name: remoteProfile?.display_name || 'Eco User' } : readStore(STORAGE.profile, { name: 'Eco User' });
+const deposits = () => supabaseClient ? remoteDepositsCache : readStore(STORAGE.deposits, []);
 const bag = () => readStore(STORAGE.bag, []);
-const wallet = () => readStore(STORAGE.wallet, { points: 0, totalWeight: 0, carbonEstimate: 0, verifiedDeposits: 0 });
-const transactions = () => readStore(STORAGE.transactions, []);
+const wallet = () => supabaseClient ? remoteWallet : readStore(STORAGE.wallet, { points: 0, totalWeight: 0, carbonEstimate: 0, verifiedDeposits: 0 });
+const transactions = () => supabaseClient ? remoteTransactionsCache : readStore(STORAGE.transactions, []);
 
 function showToast(message) {
   const toast = $('#toast');
@@ -559,6 +567,500 @@ async function init() {
   renderWallet();
   renderStaffHistory();
   await loadData();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+
+
+// ====================== Supabase cloud mode ======================
+function cloudMode() {
+  return Boolean(supabaseClient);
+}
+
+function updateConnectionUI() {
+  const badge = $('#connectionBadge');
+  const modeLabel = $('#connectionModeLabel');
+  const modeDetails = $('#connectionModeDetails');
+  const subLabel = $('#profileBtn small');
+  if (!cloudMode()) {
+    if (badge) badge.textContent = 'DEMO MODE';
+    if (modeLabel) modeLabel.textContent = 'Demo environment';
+    if (modeDetails) modeDetails.textContent = 'Local browser storage';
+    if (subLabel) subLabel.textContent = 'Demo account';
+  } else if (!supabaseSession) {
+    if (badge) badge.textContent = 'SIGN IN';
+    if (modeLabel) modeLabel.textContent = 'Supabase connected';
+    if (modeDetails) modeDetails.textContent = 'Sign in to sync data';
+    if (subLabel) subLabel.textContent = 'Sign in required';
+  } else {
+    if (badge) badge.textContent = 'CLOUD SYNC';
+    if (modeLabel) modeLabel.textContent = 'Supabase connected';
+    if (modeDetails) modeDetails.textContent = 'Multi-device account';
+    if (subLabel) subLabel.textContent = ['staff', 'admin'].includes(remoteProfile?.role) ? 'Staff account' : 'Consumer account';
+  }
+}
+
+function updateAuthUI() {
+  const panel = $('#supabaseAuthPanel');
+  if (!panel) return;
+  panel.classList.toggle('hidden', !cloudMode());
+  $('#localProfilePanel')?.classList.toggle('hidden', cloudMode());
+  if (!cloudMode()) return;
+
+  const signedIn = Boolean(supabaseSession);
+  $('#authForm').classList.toggle('hidden', signedIn);
+  $('#signOutBtn').classList.toggle('hidden', !signedIn);
+  $('#authToggleBtn').classList.toggle('hidden', signedIn);
+  $('#authNameField').classList.toggle('hidden', authMode !== 'signup');
+  $('#authPassword').autocomplete = authMode === 'signup' ? 'new-password' : 'current-password';
+  $('#authSubmitBtn').textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
+  $('#authToggleBtn').textContent = authMode === 'signup' ? 'Already registered? Sign in' : 'New here? Create account';
+  $('#authStateNote').textContent = signedIn
+    ? 'Signed in as ' + (supabaseSession.user.email || 'EcoLoop user') + ' · Role: ' + (remoteProfile?.role || 'consumer')
+    : 'Use your email to sign in or create an EcoLoop account. Email confirmation may be required.';
+}
+
+async function initializeSupabase() {
+  const config = window.ECOLOOP_SUPABASE_CONFIG || {};
+  const url = String(config.url || '').trim();
+  const publishableKey = String(config.publishableKey || '').trim();
+  if (!url || !publishableKey) {
+    supabaseClient = null;
+    updateConnectionUI();
+    return false;
+  }
+  if (!window.supabase?.createClient) {
+    throw new Error('Supabase JS library did not load. Check your internet connection.');
+  }
+
+  supabaseClient = window.supabase.createClient(url, publishableKey, {
+    auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+  });
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) throw error;
+  supabaseSession = data.session;
+
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+    supabaseSession = session;
+    window.setTimeout(() => {
+      loadRemoteAccount().catch(err => {
+        console.error(err);
+        showToast('Account refresh failed: ' + err.message);
+      });
+    }, 0);
+  });
+  updateConnectionUI();
+  return true;
+}
+
+function mapRemoteDeposit(row) {
+  return {
+    id: row.id,
+    token: row.token,
+    userId: row.user_id,
+    status: row.status,
+    items: Array.isArray(row.declared_items) ? row.declared_items : [],
+    createdAt: row.created_at,
+    acceptedWeightKg: row.accepted_weight_kg,
+    pointsAwarded: row.points_awarded || 0,
+    materialAccepted: row.accepted_material,
+    verifiedAt: row.verified_at
+  };
+}
+
+async function loadRemoteAccount() {
+  if (!cloudMode()) return;
+  if (!supabaseSession) {
+    remoteProfile = null;
+    remoteDepositsCache = [];
+    remoteTransactionsCache = [];
+    remoteWallet = { points: 0, totalWeight: 0, carbonEstimate: null, verifiedDeposits: 0 };
+    renderProfile();
+    renderStaffHistory();
+    renderWallet();
+    updateDashboard();
+    return;
+  }
+
+  const userId = supabaseSession.user.id;
+  const [profileResult, depositResult, transactionResult] = await Promise.all([
+    supabaseClient.from('profiles').select('id,display_name,role,points').eq('id', userId).maybeSingle(),
+    supabaseClient.from('deposits').select('id,token,user_id,declared_items,status,accepted_material,accepted_weight_kg,points_awarded,created_at,verified_at').order('created_at', { ascending: false }).limit(100),
+    supabaseClient.from('wallet_transactions').select('id,transaction_type,points,description,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(100)
+  ]);
+  if (profileResult.error) throw profileResult.error;
+  if (depositResult.error) throw depositResult.error;
+  if (transactionResult.error) throw transactionResult.error;
+  if (!profileResult.data) throw new Error('Your profile row is missing. Run the updated supabase/schema.sql in the SQL Editor.');
+
+  remoteProfile = profileResult.data;
+  const isStaff = ['staff', 'admin'].includes(remoteProfile.role);
+  const rows = depositResult.data || [];
+  remoteDepositsCache = rows.filter(row => isStaff || row.user_id === userId).map(mapRemoteDeposit);
+  remoteTransactionsCache = (transactionResult.data || []).map(row => ({
+    type: row.transaction_type === 'reward_debit' ? 'redeem' : 'deposit',
+    title: row.description,
+    points: row.points,
+    createdAt: row.created_at,
+    weight: null
+  }));
+  const ownVerified = rows.filter(row => row.user_id === userId && row.status === 'verified');
+  remoteWallet = {
+    points: Number(remoteProfile.points || 0),
+    totalWeight: ownVerified.reduce((sum, row) => sum + Number(row.accepted_weight_kg || 0), 0),
+    carbonEstimate: null,
+    verifiedDeposits: ownVerified.length
+  };
+  renderProfile();
+  renderStaffHistory();
+  renderWallet();
+  updateDashboard();
+}
+
+async function loadData() {
+  try {
+    const productResponse = await fetch('data/products.json');
+    if (!productResponse.ok) throw new Error('Could not load local product samples.');
+    products = await productResponse.json();
+
+    if (cloudMode()) {
+      const { data, error } = await supabaseClient.from('collection_centres')
+        .select('id,name,address,latitude,longitude,accepts_materials,verified')
+        .eq('verified', true);
+      if (error) throw error;
+      centres = (data || []).map(row => ({
+        id: row.id,
+        name: row.name,
+        address: row.address,
+        hours: 'Contact the centre to confirm hours',
+        accepts: row.accepts_materials || [],
+        lat: row.latitude,
+        lng: row.longitude,
+        verified: true
+      }));
+    } else {
+      const centreResponse = await fetch('data/centres.json');
+      if (!centreResponse.ok) throw new Error('Could not load local centre samples.');
+      centres = await centreResponse.json();
+    }
+  } catch (error) {
+    console.error(error);
+    if (cloudMode()) {
+      centres = [];
+      setStatus($('#scanStatus'), 'Supabase/database setup needs attention: ' + error.message, 'error');
+    } else {
+      setStatus($('#scanStatus'), 'Local demo data could not load. Run this project with Live Server, not by opening the file directly.', 'error');
+      products = [];
+      centres = [];
+    }
+  }
+  renderDemoProductButtons();
+  renderCentres();
+}
+
+function renderProfile() {
+  const name = profile().name || 'Eco User';
+  $('#profileName').textContent = name;
+  $('.avatar').textContent = name.trim().charAt(0).toUpperCase() || 'U';
+  $('#userNameInput').value = name;
+  updateConnectionUI();
+  updateAuthUI();
+}
+
+function updateDashboard() {
+  const currentWallet = wallet();
+  $('#statPoints').textContent = Number(currentWallet.points || 0).toLocaleString('en-IN');
+  $('#statDeposits').textContent = currentWallet.verifiedDeposits || 0;
+  $('#statWeight').textContent = Number(currentWallet.totalWeight || 0).toFixed(2);
+  $('#statCarbon').textContent = cloudMode() ? '—' : Number(currentWallet.carbonEstimate || 0).toFixed(2);
+  renderRecentActivity();
+}
+
+function renderWallet() {
+  const current = wallet();
+  $('#walletBalance').textContent = Number(current.points || 0).toLocaleString('en-IN');
+  const tx = transactions();
+  $('#walletTransactions').innerHTML = tx.length ? tx.map(item => '<div class="transaction-item"><span class="activity-icon">' + (item.type === 'redeem' ? '◇' : '♻') + '</span><div class="activity-info"><strong>' + esc(item.title) + '</strong><small>' + esc(new Date(item.createdAt).toLocaleString()) + '</small></div><span class="tx-amount ' + (item.points < 0 ? 'negative' : '') + '">' + (item.points > 0 ? '+' : '') + item.points + ' pts</span></div>').join('') : '<div class="empty-state compact"><span>◇</span><strong>No transactions yet</strong><p>Verified deposits and redemptions will show here.</p></div>';
+  $('#rewardsList').innerHTML = DEMO_REWARDS.map(reward => '<div class="reward-card"><span class="reward-art">' + reward.icon + '</span><div class="reward-info"><strong>' + esc(reward.title) + '</strong><small>' + esc(reward.description) + ' · ' + reward.points + ' points</small></div><button data-reward="' + reward.id + '" ' + (current.points < reward.points ? 'disabled' : '') + '>Redeem</button></div>').join('');
+  $$('#rewardsList [data-reward]').forEach(button => button.addEventListener('click', () => redeemReward(button.dataset.reward)));
+}
+
+async function redeemReward(rewardId) {
+  const reward = DEMO_REWARDS.find(item => item.id === rewardId);
+  const current = wallet();
+  if (!reward || current.points < reward.points) return showToast('Not enough points for this sample reward.');
+  if (!confirm('Redeem ' + reward.points + ' points for "' + reward.title + '"? This is a demo coupon only.')) return;
+
+  if (cloudMode()) {
+    if (!supabaseSession) {
+      $('#profileModal').classList.remove('hidden');
+      return showToast('Sign in before redeeming points.');
+    }
+    const { error } = await supabaseClient.rpc('redeem_ecoloop_reward', { p_reward_id: reward.id });
+    if (error) return showToast('Reward redemption failed: ' + error.message);
+    await loadRemoteAccount();
+    showToast('Sample points deducted from your cloud wallet. No real coupon was issued.');
+    return;
+  }
+
+  current.points -= reward.points;
+  writeStore(STORAGE.wallet, current);
+  const all = transactions();
+  all.unshift({ type: 'redeem', title: 'Redeemed: ' + reward.title, points: -reward.points, createdAt: new Date().toISOString() });
+  writeStore(STORAGE.transactions, all);
+  renderWallet();
+  updateDashboard();
+  showToast('Sample reward redeemed. No real coupon was issued.');
+}
+
+function renderStaffHistory() {
+  const records = deposits();
+  $('.staff-history .sample-label').textContent = cloudMode() ? 'SUPABASE' : 'THIS BROWSER';
+  $('#staffDepositList').innerHTML = records.length
+    ? '<table class="deposit-table"><thead><tr><th>TOKEN</th><th>ITEMS</th><th>STATUS</th><th>POINTS</th><th>WEIGHT</th></tr></thead><tbody>' + records.map(record => '<tr><td>' + esc(record.token) + '</td><td>' + (record.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0) + '</td><td><span class="status-chip ' + (record.status === 'pending' ? 'pending' : '') + '">' + esc(record.status.toUpperCase()) + '</span></td><td>' + (record.pointsAwarded || 0) + '</td><td>' + (record.acceptedWeightKg == null ? '—' : Number(record.acceptedWeightKg).toFixed(2) + ' kg') + '</td></tr>').join('') + '</tbody></table>'
+    : '<div class="empty-state compact"><strong>No deposits yet</strong><p>' + (cloudMode() ? 'Your cloud deposits will appear here.' : 'Create a deposit pass from the Scan product page.') + '</p></div>';
+}
+
+async function createDepositPass() {
+  const items = bag();
+  if (!items.length) return showToast('Your deposit bag is empty.');
+  if (cloudMode() && !supabaseSession) {
+    $('#profileModal').classList.remove('hidden');
+    return showToast('Sign in before creating a cloud deposit.');
+  }
+  const token = 'EC-' + (crypto.randomUUID ? crypto.randomUUID().toUpperCase() : (Date.now().toString(36) + Math.random().toString(36).slice(2)).toUpperCase());
+  const record = { token, status: 'pending', items, createdAt: new Date().toISOString(), acceptedWeightKg: null, pointsAwarded: 0, materialAccepted: null };
+
+  if (cloudMode()) {
+    const { error } = await supabaseClient.from('deposits').insert({
+      token,
+      user_id: supabaseSession.user.id,
+      declared_items: items,
+      status: 'pending',
+      points_awarded: 0
+    });
+    if (error) {
+      setStatus($('#scanStatus'), 'Could not save deposit to Supabase: ' + error.message, 'error');
+      return;
+    }
+    await loadRemoteAccount();
+  } else {
+    const all = deposits();
+    all.unshift(record);
+    writeStore(STORAGE.deposits, all);
+  }
+
+  writeStore(STORAGE.bag, []);
+  const container = $('#newPassCard');
+  container.classList.remove('hidden');
+  container.innerHTML = '<div style="margin-top:13px;padding:16px;border:1px solid #dce9df;border-radius:11px;background:#fbfefb;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div id="depositQr" style="background:#fff;padding:8px;border:1px solid #e4ece6;border-radius:8px"></div><div style="flex:1;min-width:170px"><div class="eyebrow">ONE-TIME DEPOSIT TOKEN</div><strong style="font:800 18px Manrope;letter-spacing:.05em">' + esc(token) + '</strong><p style="font-size:9px;color:#74877c;line-height:1.5">' + (cloudMode() ? 'Saved in Supabase. Authorised staff can scan this pass from another device.' : 'This demo token works only in this browser.') + '</p><button class="btn btn-outline" id="copyDepositToken">Copy token</button><button class="btn btn-primary" id="goStaffBtn">Open staff view →</button></div></div>';
+  if (window.QRCode) new QRCode($('#depositQr'), { text: 'ECOLOOP-DEPOSIT:' + token, width: 116, height: 116, colorDark: '#14392c', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  else $('#depositQr').textContent = token;
+  $('#copyDepositToken').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('ECOLOOP-DEPOSIT:' + token); showToast('Deposit token copied.'); }
+    catch { showToast('Token: ' + token); }
+  });
+  $('#goStaffBtn').addEventListener('click', () => setPage('staff'));
+  renderStaffHistory();
+  showToast('One-time deposit pass created.');
+}
+
+async function findDeposit(raw) {
+  const token = parseDepositToken(raw);
+  let record = null;
+  if (cloudMode()) {
+    if (!supabaseSession) {
+      $('#profileModal').classList.remove('hidden');
+      return setStatus($('#staffStatus'), 'Sign in before looking up a cloud deposit.', 'error');
+    }
+    const { data, error } = await supabaseClient.from('deposits')
+      .select('id,token,user_id,declared_items,status,accepted_material,accepted_weight_kg,points_awarded,created_at,verified_at')
+      .eq('token', token).maybeSingle();
+    if (error) {
+      pendingReviewToken = null;
+      $('#depositReview').classList.add('hidden');
+      return setStatus($('#staffStatus'), 'Could not look up deposit: ' + error.message, 'error');
+    }
+    if (data) record = mapRemoteDeposit(data);
+  } else {
+    record = deposits().find(item => item.token === token) || null;
+  }
+
+  if (!record) {
+    pendingReviewToken = null;
+    $('#depositReview').classList.add('hidden');
+    return setStatus($('#staffStatus'), cloudMode() ? 'Deposit not found or account is not authorised to view it.' : 'Deposit not found in this browser. Configure Supabase for separate devices.', 'error');
+  }
+  if (record.status !== 'pending') {
+    pendingReviewToken = null;
+    $('#depositReview').classList.add('hidden');
+    return setStatus($('#staffStatus'), 'This deposit is already ' + record.status + '. It can be approved only once.', 'error');
+  }
+  if (cloudMode() && !['staff', 'admin'].includes(remoteProfile?.role)) {
+    pendingReviewToken = null;
+    $('#depositReview').classList.add('hidden');
+    return setStatus($('#staffStatus'), 'This account does not have the staff role. Ask the project administrator to assign it.', 'error');
+  }
+
+  pendingReviewToken = token;
+  $('#depositReview').classList.remove('hidden');
+  $('#depositReviewDetails').innerHTML = '<div class="deposit-details-grid"><div class="deposit-detail"><small>Deposit token</small><strong>' + esc(record.token) + '</strong></div><div class="deposit-detail"><small>Items listed</small><strong>' + (record.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0) + '</strong></div><div class="deposit-detail"><small>Created</small><strong>' + esc(new Date(record.createdAt).toLocaleString()) + '</strong></div></div><div style="margin-top:13px;font-size:9px;color:#647b6d"><strong>Declared items:</strong> ' + (record.items || []).map(item => esc(item.name) + ' (' + esc(item.material) + ' × ' + esc(item.quantity) + ')').join(', ') + '</div>';
+  $('#acceptedMaterial').value = record.items?.[0]?.material || 'PET';
+  setStatus($('#staffStatus'), 'Pending deposit found. Inspect the material and enter the actual accepted weight.', 'success');
+  $('#depositReview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function approveDeposit(event) {
+  event.preventDefault();
+  if (!pendingReviewToken) return;
+  const weight = Number($('#acceptedWeight').value);
+  const material = $('#acceptedMaterial').value;
+  if (!Number.isFinite(weight) || weight <= 0 || weight > 100) return setStatus($('#approvalStatus'), 'Enter a weight between 0.01 kg and 100 kg.', 'error');
+
+  if (cloudMode()) {
+    if (!supabaseSession || !['staff', 'admin'].includes(remoteProfile?.role)) {
+      return setStatus($('#approvalStatus'), 'Only an authenticated staff account can approve deposits.', 'error');
+    }
+    const { data, error } = await supabaseClient.rpc('verify_ecoloop_deposit', {
+      p_token: pendingReviewToken,
+      p_material: material,
+      p_weight_kg: weight
+    });
+    if (error) return setStatus($('#approvalStatus'), 'Approval failed: ' + error.message, 'error');
+    const result = Array.isArray(data) ? data[0] : data;
+    pendingReviewToken = null;
+    $('#depositReview').classList.add('hidden');
+    $('#approveDepositForm').reset();
+    await loadRemoteAccount();
+    setStatus($('#staffStatus'), 'Deposit approved. ' + (result?.awarded_points ?? 'Points') + ' points were credited in Supabase.', 'success');
+    setStatus($('#approvalStatus'), '');
+    showToast('Cloud deposit approved.');
+    return;
+  }
+
+  const all = deposits();
+  const record = all.find(item => item.token === pendingReviewToken);
+  if (!record || record.status !== 'pending') return setStatus($('#approvalStatus'), 'This deposit is no longer pending.', 'error');
+  const points = Math.max(1, Math.floor(weight * (POINT_RATES[material] || 1)));
+  const demoAvoidanceFactor = { PET: 1.2, HDPE: 1.1, Paper: 0.5, Aluminium: 5.0, Glass: 0.25, Multilayer: 0.1 }[material] || 0;
+  record.status = 'verified';
+  record.materialAccepted = material;
+  record.acceptedWeightKg = weight;
+  record.pointsAwarded = points;
+  record.verifiedAt = new Date().toISOString();
+  record.carbonEstimate = weight * demoAvoidanceFactor;
+  writeStore(STORAGE.deposits, all);
+  const current = wallet();
+  current.points += points;
+  current.totalWeight = Number(current.totalWeight || 0) + weight;
+  current.verifiedDeposits += 1;
+  current.carbonEstimate = Number(current.carbonEstimate || 0) + record.carbonEstimate;
+  writeStore(STORAGE.wallet, current);
+  const tx = transactions();
+  tx.unshift({ type: 'deposit', title: materialLabel(material) + ' deposit verified', points, createdAt: new Date().toISOString(), weight });
+  writeStore(STORAGE.transactions, tx);
+  pendingReviewToken = null;
+  $('#depositReview').classList.add('hidden');
+  $('#approveDepositForm').reset();
+  setStatus($('#staffStatus'), 'Deposit approved. ' + points + ' demo points were credited to this browser wallet.', 'success');
+  setStatus($('#approvalStatus'), '');
+  renderStaffHistory();
+  renderWallet();
+  updateDashboard();
+  showToast(points + ' demo points credited.');
+}
+
+async function submitAccountAuth(event) {
+  event.preventDefault();
+  if (!cloudMode()) return;
+  const email = $('#authEmail').value.trim();
+  const password = $('#authPassword').value;
+  const displayName = $('#authDisplayName').value.trim() || 'Eco User';
+  const button = $('#authSubmitBtn');
+  button.disabled = true;
+  try {
+    if (authMode === 'signup') {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: displayName } }
+      });
+      if (error) throw error;
+      if (data.session) {
+        supabaseSession = data.session;
+        await loadRemoteAccount();
+        $('#profileModal').classList.add('hidden');
+        showToast('EcoLoop account created.');
+      } else {
+        setStatus($('#authStateNote'), 'Account created. Check your email to confirm it, then sign in.', 'success');
+      }
+    } else {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      supabaseSession = data.session;
+      await loadRemoteAccount();
+      $('#profileModal').classList.add('hidden');
+      showToast('Signed in. Your EcoLoop data is synced.');
+    }
+  } catch (error) {
+    setStatus($('#authStateNote'), error.message || 'Authentication failed.', 'error');
+  } finally {
+    button.disabled = false;
+    updateAuthUI();
+    updateConnectionUI();
+  }
+}
+
+async function saveCloudProfile(event) {
+  if (!cloudMode()) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (!supabaseSession) return showToast('Sign in before changing your profile.');
+  const name = $('#userNameInput').value.trim() || 'Eco User';
+  const { error } = await supabaseClient.rpc('update_ecoloop_display_name', { p_display_name: name });
+  if (error) return showToast('Profile update failed: ' + error.message);
+  await supabaseClient.auth.updateUser({ data: { display_name: name } });
+  await loadRemoteAccount();
+  $('#profileModal').classList.add('hidden');
+  showToast('Profile updated in Supabase.');
+}
+
+async function init() {
+  bindEvents();
+  $('#profileForm').addEventListener('submit', saveCloudProfile, true);
+  $('#authForm').addEventListener('submit', submitAccountAuth);
+  $('#authToggleBtn').addEventListener('click', () => {
+    authMode = authMode === 'signin' ? 'signup' : 'signin';
+    updateAuthUI();
+  });
+  $('#signOutBtn').addEventListener('click', async () => {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) return showToast('Could not sign out: ' + error.message);
+    supabaseSession = null;
+    remoteProfile = null;
+    await loadRemoteAccount();
+    showToast('Signed out.');
+  });
+
+  try {
+    await initializeSupabase();
+  } catch (error) {
+    console.error(error);
+    setStatus($('#scanStatus'), 'Supabase could not initialise: ' + error.message, 'error');
+  }
+
+  renderProfile();
+  updateDashboard();
+  renderWallet();
+  renderStaffHistory();
+  await loadData();
+
+  if (cloudMode()) {
+    await loadRemoteAccount();
+    if (!supabaseSession) $('#profileModal').classList.remove('hidden');
+    setStatus($('#staffStatus'), supabaseSession ? 'Cloud workspace ready. Staff role is required to approve deposits.' : 'Sign in to access your cloud account.', 'success');
+  }
 }
 
 document.addEventListener('DOMContentLoaded', init);
