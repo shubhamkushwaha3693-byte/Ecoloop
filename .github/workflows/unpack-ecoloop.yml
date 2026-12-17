@@ -1,6 +1,7 @@
 name: Unpack EcoLoop project source
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "ecoloop-source.tar.gz"
