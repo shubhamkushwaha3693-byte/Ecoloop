@@ -1,0 +1,12 @@
+# Dependencies and local environment files
+node_modules/
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Editor workspace settings (optional local files)
+.vscode/
