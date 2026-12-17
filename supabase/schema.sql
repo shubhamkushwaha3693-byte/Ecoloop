@@ -140,7 +140,8 @@ using (user_id = auth.uid() or public.is_ecoloop_staff());
 
 grant select on public.products, public.collection_centres to anon, authenticated;
 grant select on public.profiles, public.deposits, public.wallet_transactions to authenticated;
-grant insert on public.deposits to authenticated;
+revoke insert on public.deposits from authenticated;
+grant insert (token, user_id, declared_items, status) on public.deposits to authenticated;
 
 -- Staff verifies a pending deposit exactly once. Points have no cash value.
 create or replace function public.verify_ecoloop_deposit(
@@ -215,3 +216,82 @@ grant execute on function public.verify_ecoloop_deposit(text, text, numeric) to 
 -- Never allow a public browser form to set profiles.role = 'staff'.
 -- Example (replace with a real auth user's UUID):
 -- update public.profiles set role = 'staff' where id = 'USER-UUID-HERE';
+
+
+-- Consumers can change their display name only through this RPC.
+create or replace function public.update_ecoloop_display_name(p_display_name text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text;
+begin
+  if auth.uid() is null then
+    raise exception 'Sign in before updating your profile.';
+  end if;
+  if p_display_name is null or length(trim(p_display_name)) < 1 or length(trim(p_display_name)) > 32 then
+    raise exception 'Display name must contain 1 to 32 characters.';
+  end if;
+
+  update public.profiles
+  set display_name = trim(p_display_name)
+  where id = auth.uid()
+  returning display_name into v_name;
+
+  if v_name is null then
+    raise exception 'Profile not found.';
+  end if;
+  return v_name;
+end;
+$$;
+
+revoke all on function public.update_ecoloop_display_name(text) from public;
+grant execute on function public.update_ecoloop_display_name(text) to authenticated;
+
+-- Sample reward redemption runs atomically on the server; rewards have no cash value.
+create or replace function public.redeem_ecoloop_reward(p_reward_id text)
+returns table (points_deducted integer, new_balance integer, reward_title text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_cost integer;
+  v_title text;
+  v_balance integer;
+begin
+  if auth.uid() is null then
+    raise exception 'Sign in before redeeming a reward.';
+  end if;
+
+  case p_reward_id
+    when 'seed-kit' then v_cost := 120; v_title := 'Community seed kit';
+    when 'refill-pass' then v_cost := 250; v_title := 'Refill station pass';
+    when 'green-badge' then v_cost := 80; v_title := 'Green contributor badge';
+    else raise exception 'Unknown sample reward.';
+  end case;
+
+  select points into v_balance
+  from public.profiles
+  where id = auth.uid()
+  for update;
+
+  if not found then raise exception 'Profile not found.'; end if;
+  if v_balance < v_cost then raise exception 'Not enough points for this reward.'; end if;
+
+  update public.profiles
+  set points = points - v_cost
+  where id = auth.uid()
+  returning points into v_balance;
+
+  insert into public.wallet_transactions (user_id, transaction_type, points, description)
+  values (auth.uid(), 'reward_debit', -v_cost, 'Redeemed: ' || v_title);
+
+  return query select v_cost, v_balance, v_title;
+end;
+$$;
+
+revoke all on function public.redeem_ecoloop_reward(text) from public;
+grant execute on function public.redeem_ecoloop_reward(text) to authenticated;
