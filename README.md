@@ -14,21 +14,13 @@ A browser-based hackathon prototype for ENIGMA 2.0 problem statement EN2-48: Bar
 - Deposit bag and one-time QR pass generation
 - Staff QR scanning/manual token lookup and deposit approval
 - Demo points wallet, history and sample reward redemption
-- Supabase Auth email/password sign-up and sign-in (when configured)
-- Supabase-backed multi-device deposits, wallet history and verified-centre listing (when configured)
-- Staff-only, one-time deposit verification and server-side sample reward redemption RPCs
-- `supabase/schema.sql` database schema, RLS policies and RPC functions
+- `supabase/schema.sql` is an optional future-backend scaffold; it is not needed for this mentor demo
 
-## Supabase setup
+## Mentor demo mode
 
-1. Create a Supabase project.
-2. Open SQL Editor and run the complete `supabase/schema.sql` file.
-3. In Project Settings → API, copy the Project URL and publishable key (or legacy anon key) into `supabase/config.js`.
-4. In Authentication → URL Configuration, add your local development URL and deployed site URL. Email confirmation settings depend on the chosen test flow.
-5. Create a normal account. To assign staff access, find its UUID under Authentication → Users and run: `update public.profiles set role = 'staff' where id = 'YOUR-AUTH-USER-UUID';`
-6. Add real collection centre records with `verified = true`; cloud mode displays verified centres only.
+**No database or Supabase project is required to demonstrate the current MVP.** The app uses browser `localStorage` for the demo profile, deposit bag, one-time deposit records and rewards wallet. Consumer and staff flows must be shown in the same browser/device. This is intentional for a low-setup hackathon prototype, not a production deployment.
 
-Do not use a service-role key in the frontend. RLS policies and server-side RPC functions enforce deposit approval and wallet updates.
+The `supabase/schema.sql` file is retained only as a possible future backend foundation. The current frontend does not load Supabase or require API keys.
 
 ## Run locally
 
@@ -58,8 +50,7 @@ Do not open `index.html` using `file://`. Use Live Server (`http://127.0.0.1:550
 ## Important demo limitations
 
 - **Local-only workflow:** profile, deposits, wallet and points are stored in this browser's `localStorage`. The consumer and staff views must run in the same browser/device for this demo. Different devices do not share localStorage.
-- **Supabase setup is required:** create a Supabase project, run `supabase/schema.sql` in the SQL Editor, then add the Project URL and publishable key to `supabase/config.js`. The frontend uses only the publishable/anon key; never put a service-role/secret key in browser code. Until setup is complete, the app remains in local demo mode.
-- **Staff permissions are manual:** create an account, then assign `profiles.role = 'staff'` from the Supabase SQL Editor using that user's Auth UUID. Never let a public sign-up form assign staff roles.
+- **No database in this demo:** data is stored locally in the browser using `localStorage`. It will not sync between different devices or browsers. Supabase is an optional future step, not part of the mentor demo.
 - **Collection points are fake sample pins:** they are illustrative Jaipur-area coordinates only, not real verified recycling centres. Do not navigate to them or tell users they accept material.
 - **Product catalogue entries are synthetic demo products:** their barcode numbers and packaging profiles are only for testing the prototype, not real FMCG SKUs.
 - **Carbon factors and CO₂e values are illustrative demonstration assumptions:** not an LCA result, verified emissions reduction, or environmental claim. Replace them with sourced life-cycle factors before public use.
@@ -74,7 +65,7 @@ Do not open `index.html` using `file://`. Use Live Server (`http://127.0.0.1:550
 - Open Food Facts API v3 for supplementary product records
 - Leaflet + OpenStreetMap for the demo map
 - QRCode.js for deposit QR rendering
-- Supabase Auth + PostgreSQL + RLS + RPC for authenticated multi-device data
+- Browser localStorage for the single-device demo flow; optional SQL scaffold retained for future Supabase work
 - GitHub and Netlify for source control and hosting
 
 ## Before public deployment
@@ -82,7 +73,7 @@ Do not open `index.html` using `file://`. Use Live Server (`http://127.0.0.1:550
 - Replace all demo centres with verified facilities and documented material acceptance.
 - Replace synthetic demo products with real, checked SKU/packaging records.
 - Source carbon factors from defensible life-cycle assessment references and disclose boundaries.
-- Connect Supabase, enable/review RLS, assign staff roles securely, and use a server-side verification function.
+- For a future production version, connect a backend, enable/review RLS, assign staff roles securely, and verify deposits server-side.
 - Test QR replay, invalid weights, duplicate approvals, permissions, API failures and mobile camera behaviour.
 - Review Open Food Facts attribution/API rules and OpenStreetMap tile usage policy.
 
@@ -97,7 +88,6 @@ EcoLoop/
 │   ├── products.json
 │   └── centres.json
 ├── supabase/
-│   ├── config.js
 │   └── schema.sql
 ├── .gitignore
 └── README.md
