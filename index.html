@@ -32,7 +32,7 @@
       <div class="sidebar-bottom">
         <div class="mode-card">
           <span class="mode-dot"></span>
-          <div><strong id="connectionModeLabel">Demo environment</strong><small id="connectionModeDetails">Local browser storage</small></div>
+          <div><strong>Demo environment</strong><small>Local browser storage</small></div>
         </div>
         <div class="sidebar-foot"><span class="mini-leaf">✳</span> Built for a circular future</div>
       </div>
@@ -45,7 +45,7 @@
           <div><div class="breadcrumb">Workspace <span>/</span> <strong id="pageCrumb">Overview</strong></div><div class="topbar-title" id="topbarTitle">Good for the planet. Good for you.</div></div>
         </div>
         <div class="topbar-right">
-          <span class="demo-pill" id="connectionBadge"><i></i> DEMO MODE</span>
+          <span class="demo-pill"><i></i> DEMO MODE</span>
           <button class="profile-chip" id="profileBtn"><span class="avatar">U</span><span><strong id="profileName">Eco User</strong><small>Consumer account</small></span><span class="chevron">⌄</span></button>
         </div>
       </header>
@@ -113,7 +113,7 @@
         <!-- STAFF -->
         <section class="page-section" id="page-staff">
           <div class="page-intro"><div><div class="eyebrow">COLLECTION PARTNER WORKSPACE</div><h1>Verify the deposit. <em>Credit the action.</em></h1><p>Staff checks the one-time deposit pass, records accepted material and confirms the actual weight.</p></div><span class="section-counter">04 <i>/ 04</i></span></div>
-          <div class="notice-banner"><span class="notice-icon">ⓘ</span><div><strong>Local demo limitation</strong><p>In cloud mode, consumer and staff accounts share deposits and wallet data through Supabase. Demo mode still uses this browser only.</p></div></div>
+          <div class="notice-banner"><span class="notice-icon">ⓘ</span><div><strong>Local demo limitation</strong><p>Consumer and staff roles currently share this browser's local storage. Separate devices need the Supabase backend configured before real cross-device verification.</p></div></div>
           <div class="staff-layout"><article class="panel staff-scan-panel"><div class="panel-heading"><div><div class="eyebrow">DEPOSIT VERIFICATION</div><h3>Scan a user's deposit QR</h3></div><span class="live-indicator"><i></i> STAFF VIEW</span></div><div class="staff-camera"><video id="staffVideo" muted playsinline></video><div id="staffCameraPlaceholder" class="staff-camera-placeholder"><span>▣</span><strong>QR camera preview</strong><small>Start scanner or enter the deposit token manually</small></div></div><div class="camera-actions"><button class="btn btn-primary" id="startStaffScanBtn">◎ Start QR scanner</button><button class="btn btn-outline" id="stopStaffScanBtn" disabled>Stop</button></div><div class="or-divider"><span></span> OR ENTER TOKEN <span></span></div><form id="tokenForm" class="manual-form"><label for="tokenInput">Deposit token or QR content</label><div class="input-row"><input id="tokenInput" placeholder="ECOLOOP-DEPOSIT:..." autocomplete="off" /><button class="btn btn-dark" type="submit">Find deposit →</button></div></form><div id="staffStatus" class="inline-status" role="status">No deposit selected.</div></article><aside class="panel staff-guide"><div class="eyebrow">STAFF CHECKLIST</div><h3>Before approving</h3><div class="staff-check"><b>01</b><div><strong>Check the token</strong><p>Confirm it belongs to a pending deposit and has not been used.</p></div></div><div class="staff-check"><b>02</b><div><strong>Inspect the material</strong><p>Accept only material that the centre can actually process.</p></div></div><div class="staff-check"><b>03</b><div><strong>Record actual weight</strong><p>Use the measured accepted weight, not the user's estimate.</p></div></div><div class="staff-check"><b>04</b><div><strong>Approve once</strong><p>Points are calculated once and the deposit is locked.</p></div></div></aside></div>
           <div id="depositReview" class="panel deposit-review hidden"><div class="panel-heading"><div><div class="eyebrow">PENDING DEPOSIT</div><h3>Review submission</h3></div><span class="pending-pill">PENDING</span></div><div id="depositReviewDetails"></div><form id="approveDepositForm" class="approve-form"><div class="form-field"><label for="acceptedMaterial">Accepted material</label><select id="acceptedMaterial" required><option value="PET">PET plastic</option><option value="HDPE">HDPE plastic</option><option value="Paper">Paper / cardboard</option><option value="Aluminium">Aluminium</option><option value="Glass">Glass</option><option value="Multilayer">Multilayer packaging</option></select></div><div class="form-field"><label for="acceptedWeight">Actual accepted weight (kg)</label><input id="acceptedWeight" type="number" min="0.01" max="100" step="0.01" placeholder="e.g. 0.45" required /></div><button class="btn btn-primary" type="submit">Approve deposit & credit points</button></form><div class="inline-status" id="approvalStatus"></div></div>
           <div class="panel staff-history"><div class="panel-heading"><div><div class="eyebrow">DEPOSIT RECORDS</div><h3>Recent submissions</h3></div><span class="sample-label">THIS BROWSER</span></div><div id="staffDepositList" class="deposit-table-wrap"></div></div>
@@ -125,13 +125,11 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="modal-backdrop hidden" id="profileModal"><div class="modal-card"><div class="modal-heading"><div><div class="eyebrow">YOUR PROFILE</div><h3>Personalise your demo</h3></div><button class="icon-btn" id="closeProfileModal" aria-label="Close">×</button></div><div id="localProfilePanel"><form id="profileForm"><label for="userNameInput">Display name</label><input id="userNameInput" maxlength="32" placeholder="Your name"/><button class="btn btn-primary full-btn" type="submit">Save profile</button></form><div class="modal-note">Demo profile is stored only in this browser. No real account is created.</div></div><section id="supabaseAuthPanel" class="hidden auth-panel"><div class="eyebrow">SUPABASE ACCOUNT</div><p id="authStateNote" class="modal-note">Sign in or create an account to sync EcoLoop across devices.</p><form id="authForm"><div id="authNameField" class="hidden"><label for="authDisplayName">Display name</label><input id="authDisplayName" maxlength="32" placeholder="Your name" /></div><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com" /><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters" /><button class="btn btn-primary full-btn" id="authSubmitBtn" type="submit">Sign in</button></form><button class="auth-toggle-link" id="authToggleBtn" type="button">New here? Create account</button><button class="btn btn-outline full-btn hidden" id="signOutBtn" type="button">Sign out</button><p class="modal-note">Supabase handles authentication. Never put a service-role or secret API key in this page.</p></section></div></div>
+  <div class="modal-backdrop hidden" id="profileModal"><div class="modal-card"><div class="modal-heading"><div><div class="eyebrow">YOUR PROFILE</div><h3>Personalise your demo</h3></div><button class="icon-btn" id="closeProfileModal" aria-label="Close">×</button></div><form id="profileForm"><label for="userNameInput">Display name</label><input id="userNameInput" maxlength="32" placeholder="Your name"/><button class="btn btn-primary full-btn" type="submit">Save profile</button></form><div class="modal-note">Demo profile is stored only in this browser. No real account is created.</div></div></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://unpkg.com/@zxing/browser@0.2.1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase/config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
