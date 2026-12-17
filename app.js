@@ -569,7 +569,8 @@ async function init() {
   await loadData();
 }
 
-document.addEventListener('DOMContentLoaded', init);
+// Init listener is registered once at the end of this file.
+
 
 
 
@@ -838,7 +839,6 @@ async function createDepositPass() {
       user_id: supabaseSession.user.id,
       declared_items: items,
       status: 'pending',
-      points_awarded: 0
     });
     if (error) {
       setStatus($('#scanStatus'), 'Could not save deposit to Supabase: ' + error.message, 'error');
