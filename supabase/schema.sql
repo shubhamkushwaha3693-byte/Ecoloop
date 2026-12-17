@@ -97,7 +97,12 @@ as $$
     select 1 from public.profiles
     where id = auth.uid() and role in ('staff','admin')
   );
-$$;
+$;
+
+-- RLS policies call this helper as the requesting API role.
+-- Explicit grants are required when automatic API exposure is disabled.
+revoke all on function public.is_ecoloop_staff() from public;
+grant execute on function public.is_ecoloop_staff() to anon, authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.products enable row level security;
