@@ -1,0 +1,110 @@
+/* SolarSmart - starter styles
+   Detailed dashboard styling will be built in later phases. */
+
+:root {
+  color-scheme: light;
+  --green-900: #123b2a;
+  --green-700: #17633f;
+  --green-100: #e9f5ed;
+  --text: #183326;
+  --muted: #64756b;
+  --surface: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f3f8f4;
+  color: var(--text);
+}
+
+.container {
+  width: min(100% - 32px, 1080px);
+  margin-inline: auto;
+}
+
+.site-header {
+  padding: 56px 0 64px;
+  background: linear-gradient(135deg, var(--green-900), var(--green-700));
+  color: white;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.site-header h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 7vw, 4rem);
+  line-height: 1.05;
+}
+
+.tagline {
+  margin: 14px 0 0;
+  color: #e0f2e6;
+  font-size: 1.1rem;
+}
+
+.main-content {
+  padding-block: 40px 56px;
+}
+
+.welcome-card {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 48px);
+  border: 1px solid #dce9df;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgb(18 59 42 / 8%);
+}
+
+.welcome-card h2 {
+  margin: 0 0 14px;
+  color: var(--green-900);
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+}
+
+.welcome-card p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.welcome-card .eyebrow {
+  color: var(--green-700);
+}
+
+.setup-note {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--green-100);
+  color: var(--green-900) !important;
+}
+
+.site-footer {
+  padding: 20px 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* Mobile spacing */
+@media (max-width: 600px) {
+  .site-header {
+    padding-block: 40px 48px;
+  }
+
+  .main-content {
+    padding-block: 24px 40px;
+  }
+}
